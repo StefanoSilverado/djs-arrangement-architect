@@ -35,4 +35,4 @@ Unless turned off, the build installs djs-listener in your plug-in folders. Clos
 
 ## Documents
 
-[Architecture](docs/ARCHITECTURE.md) · [Status](docs/STATUS.md) · [Licenses](docs/LICENSES.md)
+[Architecture](docs/ARCHITECTURE.md) · [Status](docs/STATUS.md) · [Licenses](docs/LICENSES.md) · [Specification](DJS_Arrangement_Architect_Specifications.md)
