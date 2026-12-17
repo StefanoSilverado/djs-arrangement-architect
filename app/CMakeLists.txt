@@ -8,7 +8,7 @@ endfunction()
 
 juce_add_gui_app(DjsArrangementArchitect
     PRODUCT_NAME "djs-arrangement-architect" COMPANY_NAME "DJ Silverado Music" BUNDLE_ID "com.djsilverado.arrangementarchitect"
-    VERSION ${PROJECT_VERSION} ICON_BIG "${DJS_SHARED_UI_DIR}/assets/dj-silverado-logo.png" DOCUMENT_EXTENSIONS djsarch)
+    VERSION ${PROJECT_VERSION} ICON_BIG "${PROJECT_SOURCE_DIR}/assets/app-icon.png" DOCUMENT_EXTENSIONS djsarch)
 target_sources(DjsArrangementArchitect PRIVATE Source/Main.cpp)
 arch_app(DjsArrangementArchitect)
 
