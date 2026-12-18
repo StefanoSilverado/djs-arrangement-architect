@@ -73,7 +73,7 @@ Le barre a destra ("What the engine checked") confrontano l'arrangiamento con re
 
 ### La timeline
 
-In alto le sezioni e l'energia: la linea blu è quella che si sente, i trattini quella prevista. Subito sotto ci sono le **battute** (Bars) e il **tempo** in minuti e secondi (Time). Poi una riga per traccia. *Transitions* e *Impacts* contengono rullate e suoni rovesciati ricavati dal tuo materiale.
+In alto le sezioni e l'energia: la linea blu è quella che si sente, i trattini quella prevista. Subito sotto ci sono le **battute** (Bars) e il **tempo** in minuti e secondi (Time). Poi una riga per traccia. *Transitions* e *Impacts* contengono riser, rullate, swell e impatti. Sono sempre **rumore bianco filtrato**, mai un pezzo del tuo materiale, così stanno bene con qualsiasi traccia. Anche i fill a fine sezione sono rullate di rumore. I tuoi suoni marcati FX restano usati come accenti all'inizio di una sezione.
 
 | Per fare questo | Fai così |
 |---|---|
@@ -95,7 +95,7 @@ In alto le sezioni e l'energia: la linea blu è quella che si sente, i trattini 
 
 ![Una clip](img/clip.png)
 
-Volume, dissolvenze, trasformazioni e i passi per rifarla nella DAW. *Variant* mette al suo posto un altro trattamento dello stesso suono. Spegni una trasformazione con il suo interruttore, o aggiungine una: cambio di durata, intonazione, rovescio, riordino, stutter, ripetizione, ricampionamento, passa-basso, passa-alto, gate, delay, riverbero, transienti, volume, silenzio a tempo.
+Volume, dissolvenze, trasformazioni e i passi per rifarla nella DAW. *Variant* mette al suo posto un altro trattamento dello stesso suono. Spegni una trasformazione con il suo interruttore, o aggiungine una: cambio di durata, intonazione, rovescio, riordino, stutter, ripetizione, ricampionamento, passa-basso, passa-alto, gate, delay, riverbero, transienti, volume, silenzio a tempo, rumore bianco.
 
 ### Una sezione
 

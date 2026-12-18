@@ -73,7 +73,7 @@ The bars on the right ("What the engine checked") compare the arrangement with w
 
 ### The timeline
 
-At the top the sections and the energy: the blue line is what is heard, the dashes are what was planned. Under them the **bars** and the **time** in minutes and seconds. Below, one row for each track. *Transitions* and *Impacts* hold rolls and reversed sounds made from your own material.
+At the top the sections and the energy: the blue line is what is heard, the dashes are what was planned. Under them the **bars** and the **time** in minutes and seconds. Below, one row for each track. *Transitions* and *Impacts* hold the risers, rolls, swells and impacts. They are always **filtered white noise**, never a piece of your material, so they fit any track. The fills at the end of a section are noise rolls too. Sounds of your own marked as FX are still used as accents at the start of a section.
 
 | To do this | Do this |
 |---|---|
@@ -95,7 +95,7 @@ At the top the sections and the energy: the blue line is what is heard, the dash
 
 ![A clip](img/clip.png)
 
-Level, fades, transformations, and the steps to make it in your DAW. *Variant* puts another treatment of the same sound in its place. Turn a transformation off with its switch, or add one: time-stretch, pitch, reverse, rearrange, stutter, repeat, resample, low-pass, high-pass, gate, delay, reverb, transient, level, beat mute.
+Level, fades, transformations, and the steps to make it in your DAW. *Variant* puts another treatment of the same sound in its place. Turn a transformation off with its switch, or add one: time-stretch, pitch, reverse, rearrange, stutter, repeat, resample, low-pass, high-pass, gate, delay, reverb, transient, level, beat mute, white noise.
 
 ### A section
 

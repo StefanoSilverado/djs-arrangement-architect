@@ -70,6 +70,16 @@ namespace arch
                 c.purpose = purpose; c.chain.push_back (Transform::make (Op::repeat));
                 return c;
             }
+            /** Any track that plays: a clip needs a source, white noise does not use it. */
+            const Track* anyTrack() const { for (auto& t : tracks) if (! t.oneShot) return &t; return nullptr; }
+            /** Filtered white noise: the only sound of risers, rolls, swells, impacts and fills, so they never clash with the material. */
+            Clip noiseClip (const Track& t, Dice& d, double start, double length, const juce::String& purpose, float decay, std::vector<Transform> shape) const
+            {
+                Clip c = make (t, start, length, purpose); c.sourceStart = 0; c.sourceLength = length;
+                c.chain = { Transform::make (Op::noise, { { "seed", (float) (1 + d.pick (998)) }, { "decay", decay } }) };
+                for (auto& x : shape) c.chain.push_back (std::move (x));
+                return c;
+            }
             void place (Clip c, const juce::String& name) { if (c.length < 0.01) return; c.name = name; clips.push_back (std::move (c)); }
 
             // ---- which tracks play in each phrase ---------------------------------------------------
@@ -188,11 +198,15 @@ namespace arch
                     if (t.kick && wants (d, role, 1.1f)) { fill = crea > 0.4f && d.chance (0.5f) ? bar : bar / 2; fillName = {}; }      // the kick steps out
                     else if ((role == Role::snare || role == Role::percussion || role == Role::hats) && s.profile > 0 && wants (d, role, 0.55f))
                     {
-                        fill = bar;
-                        if (s.profile == 2 && d.chance (0.45f)) { fillClip = make (t, stop - fill, fill, "Fill into " + juce::String (sectionName (next))); fillClip.sourceStart = t.part.getStart() + juce::jmax (0.0, t.part.getLength() - bar); fillClip.sourceLength = juce::jmin (bar, t.part.getLength()); fillClip.chain = { Transform::make (Op::rearrange, { { "division", 0.5f }, { "seed", (float) d.pick (99) } }), Transform::make (Op::repeat) }; fillName = "Cut-up fill"; }
-                        else { fillClip = hit (t, stop - fill, fill, 1, "Fill into " + juce::String (sectionName (next))); fillClip.chain = { Transform::make (Op::stutter, { { "from", 1.0f }, { "to", role == Role::hats ? 0.125f : 0.25f } }), Transform::make (Op::level, { { "from", -9.0f }, { "to", -1.0f } }) }; fillName = "Roll"; }
+                        // a roll of filtered noise, brighter for the hats
+                        fill = bar; const bool hats = role == Role::hats;
+                        fillClip = noiseClip (t, d, stop - fill, fill, "Fill into " + juce::String (sectionName (next)), hats ? 0.12f : 0.25f,
+                            { Transform::make (Op::stutter, { { "from", 1.0f }, { "to", hats ? 0.125f : 0.25f } }),
+                              Transform::make (Op::highpass, { { "from", hats ? 5000.0f : 700.0f }, { "to", hats ? 8000.0f : 2500.0f } }),
+                              Transform::make (Op::lowpass, { { "from", hats ? 12000.0f : 6000.0f }, { "to", hats ? 16000.0f : 12000.0f }, { "resonance", 0.9f } }),
+                              Transform::make (Op::level, { { "from", -16.0f }, { "to", -6.0f } }) });
+                        fillName = "Noise roll";
                     }
-                    else if (tonal && role != Role::bass && s.profile == 2 && wants (d, role, 0.40f)) { fill = bar; fillClip = make (t, stop - fill, fill, "Stutter into " + juce::String (sectionName (next))); fillClip.sourceStart = t.part.getStart(); fillClip.sourceLength = 1; fillClip.chain = { Transform::make (Op::stutter, { { "from", 0.5f }, { "to", 0.25f } }) }; fillName = "Stutter"; }
                 }
                 const double bodyEnd = stop - fill;
 
@@ -273,31 +287,37 @@ namespace arch
             void transitions (size_t index, Dice& d, double start, double end, double gap, bool intoDrop, bool intoBreak, bool isLast)
             {
                 const auto& sec = sections[index]; const double bar = bpb; const bool arrival = sec.type == T::drop || sec.type == T::mainDrop;
-                std::vector<const Track*> shots, risers; for (auto& t : tracks) if (t.oneShot) (t.riser ? risers : shots).push_back (&t);
+                std::vector<const Track*> shots; for (auto& t : tracks) if (t.oneShot) shots.push_back (&t);
                 // ---- into the next section
                 if (sec.type == T::buildUp)
                 {
                     const double len = juce::jmin (sec.bars * bar, sec.bars >= 8 ? 8 * bar : 4 * bar);
-                    if (const auto* t = find ({ Role::snare, Role::percussion, Role::hats, Role::kick }))
+                    if (const auto* t = anyTrack())
                     {
-                        auto c = hit (*t, end - gap - len, len, 1, "A roll that speeds up into the drop"); c.lane = "fx1"; const float fast = s.profile == 0 ? 0.5f : s.profile == 1 ? 0.25f : 0.125f;
-                        c.chain = { Transform::make (Op::stutter, { { "from", 1.0f }, { "to", fast } }), Transform::make (Op::highpass, { { "from", 90 }, { "to", 700.0f + 900 * vary } }), Transform::make (Op::level, { { "from", -20 }, { "to", -4 } }) };
-                        place (c, t->s->name + " - roll");
-                    }
-                    if (! risers.empty())
-                    {
-                        const auto& t = *risers[(size_t) d.pick ((int) risers.size())]; const double own = juce::jmin (t.s->analysis->bars * bpb, (double) sec.bars * bar);
-                        auto c = make (t, end - gap - own, own, "Your own riser, ending on the drop"); c.sourceLength = t.s->analysis->bars * bpb; c.sourceStart = juce::jmax (0.0, c.sourceLength - own); c.sourceLength = own; place (c, t.s->name + " - riser");
+                        auto c = noiseClip (*t, d, end - gap - len, len, "A roll of noise that speeds up into the drop", 0.3f,
+                            { Transform::make (Op::stutter, { { "from", 1.0f }, { "to", s.profile == 0 ? 0.5f : s.profile == 1 ? 0.25f : 0.125f } }),
+                              Transform::make (Op::highpass, { { "from", 300 }, { "to", 1200.0f + 1800 * vary } }),
+                              Transform::make (Op::lowpass, { { "from", 3000 }, { "to", 12000 }, { "resonance", 1.0f } }),
+                              Transform::make (Op::level, { { "from", -22 }, { "to", -8 } }) });
+                        c.lane = "fx2"; place (c, t->s->name + " - noise roll");
+                        const double rise = juce::jmin (sec.bars * bar, 8 * bar);
+                        auto r = noiseClip (*t, d, end - gap - rise, rise, "A noise riser, ending on the drop", 0.0f,
+                            { Transform::make (Op::highpass, { { "from", 200 }, { "to", 2500 }, { "resonance", 0.8f } }),
+                              Transform::make (Op::lowpass, { { "from", 900 }, { "to", 16000 }, { "resonance", 1.6f } }),
+                              Transform::make (Op::level, { { "from", -30 }, { "to", -8 } }) });
+                        r.lane = "fx1"; place (r, t->s->name + " - noise riser");
                     }
                 }
                 const bool swell = ! isLast && (intoDrop || intoBreak || sections[index + 1].type == T::theme || sections[index + 1].type == T::variation || sections[index + 1].type == T::outro);
-                if (swell && (intoDrop || d.chance (0.35f + 0.5f * vary)))
-                    if (const auto* t = find ({ Role::chords, Role::pad, Role::lead, Role::arp, Role::unclassified, Role::hats, Role::percussion }, &d))
+                if (swell && ! (sec.type == T::buildUp && intoDrop) && (intoDrop || d.chance (0.35f + 0.5f * vary)))
+                    if (const auto* t = anyTrack())
                     {
                         const double len = intoDrop ? 2 * bar : bar;
-                        auto c = make (*t, end - gap - len, len, intoDrop ? "Played backwards into the drop" : "Played backwards into the next section"); c.lane = "fx2"; c.sourceLength = len; c.sourceStart = t->part.getStart();
-                        c.chain = { Transform::make (Op::reverse), Transform::make (Op::highpass, { { "from", 220 }, { "to", 220 } }), Transform::make (Op::reverb, { { "size", 85 }, { "mixFrom", 70 }, { "mix", 35 } }), Transform::make (Op::level, { { "from", -26 }, { "to", -5 } }) };
-                        place (c, t->s->name + " - reverse swell");
+                        auto c = noiseClip (*t, d, end - gap - len, len, intoDrop ? "A swell of noise into the drop" : "A swell of noise into the next section", 0.0f,
+                            { Transform::make (Op::highpass, { { "from", 220 }, { "to", 220 } }),
+                              Transform::make (Op::lowpass, { { "from", 500 }, { "to", 9000 }, { "resonance", 1.0f } }),
+                              Transform::make (Op::level, { { "from", -28 }, { "to", -9 } }) });
+                        c.lane = "fx2"; place (c, t->s->name + " - noise swell");
                     }
                 // ---- arriving
                 if (index == 0) return;
@@ -308,11 +328,14 @@ namespace arch
                     auto c = make (t, start, own, "Marks the start of the section"); c.sourceStart = 0; c.sourceLength = own; c.chain.clear(); if (! arrival) c.gainDb = -4; place (c, t.s->name + " - accent");
                 }
                 else if (arrival || (sec.type == T::breakdown && s.profile > 0))
-                    if (const auto* t = find ({ Role::snare, Role::percussion, Role::kick, Role::hats, Role::chords }))
+                    if (const auto* t = anyTrack())
                     {
-                        auto c = hit (*t, start, 1, 1, arrival ? "An impact made from one hit" : "One hit left ringing into the breakdown"); c.lane = "fx2"; c.tail = 2 * bar; c.gainDb = arrival ? -6.0f : -8.0f;
-                        c.chain = { Transform::make (Op::highpass, { { "from", 120 }, { "to", 120 } }), Transform::make (Op::reverb, { { "size", 95 }, { "mixFrom", 75 }, { "mix", 75 } }) };
-                        place (c, t->s->name + " - impact");
+                        auto c = noiseClip (*t, d, start, bar, arrival ? "An impact of noise" : "A burst of noise falling into the breakdown", 1.5f,
+                            { Transform::make (Op::highpass, { { "from", 120 }, { "to", 120 } }),
+                              Transform::make (Op::lowpass, { { "from", 12000 }, { "to", 400 }, { "resonance", 0.8f } }),
+                              Transform::make (Op::reverb, { { "size", 95 }, { "mixFrom", 55 }, { "mix", 60 } }) });
+                        c.lane = "fx2"; c.tail = 2 * bar; c.gainDb = arrival ? -4.0f : -8.0f;
+                        place (c, t->s->name + " - noise impact");
                     }
                 // the highs of the drums fall away into a breakdown
                 if (sec.type == T::breakdown && s.profile > 0 && d.chance (0.3f + 0.5f * vary))

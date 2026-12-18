@@ -68,8 +68,8 @@ namespace arch
     };
 
     // ---- transformations ---------------------------------------------------------------------------
-    enum class Op { stretch, pitch, reverse, rearrange, stutter, repeat, resample, lowpass, highpass, gate, delay, reverb, transient, level, beatMute };
-    inline constexpr int numOps = 15;
+    enum class Op { stretch, pitch, reverse, rearrange, stutter, repeat, resample, lowpass, highpass, gate, delay, reverb, transient, level, beatMute, noise };
+    inline constexpr int numOps = 16;
     const char* opName (Op);
     struct OpParameter { const char* id; const char* name; const char* unit; float low, high, standard; };
     const std::vector<OpParameter>& opParameters (Op);

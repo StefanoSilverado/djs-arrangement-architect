@@ -3,7 +3,7 @@
 namespace arch
 {
     static const char* roleNames[] { "Kick", "Snare / Clap", "Hi-hats", "Percussion", "Bass", "Chords", "Pads", "Synth lead", "Arpeggio", "Vocal", "FX", "Unclassified" };
-    static const char* opNames[] { "Time-stretch", "Pitch-shift", "Reverse", "Rearrange", "Stutter", "Repeat", "Resample", "Low-pass", "High-pass", "Gate", "Delay", "Reverb", "Transient", "Level", "Beat mute" };
+    static const char* opNames[] { "Time-stretch", "Pitch-shift", "Reverse", "Rearrange", "Stutter", "Repeat", "Resample", "Low-pass", "High-pass", "Gate", "Delay", "Reverb", "Transient", "Level", "Beat mute", "White noise" };
     static const char* sectionNames[] { "Intro", "Main Intro", "Groove", "Main Theme", "Breakdown", "Build-up", "Drop", "Main Drop", "Variation", "Outro" };
     template <size_t n> static int find (const char* (&list)[n], const juce::String& s, int other) { for (size_t i = 0; i < n; ++i) if (s == list[i]) return (int) i; return other; }
 
@@ -32,7 +32,8 @@ namespace arch
             { { "size", "Size", "%", 0, 100, 70 }, { "mixFrom", "Mix start", "%", 0, 100, 25 }, { "mix", "Mix end", "%", 0, 100, 25 } },
             { { "attack", "Attack", "dB", -12, 12, 3 }, { "sustain", "Sustain", "dB", -24, 12, 0 } },
             { { "from", "Start", "dB", -48, 6, -18 }, { "to", "End", "dB", -48, 6, 0 } },
-            { { "mask", "Beats left out", "", 0, 65535, 8 } } };
+            { { "mask", "Beats left out", "", 0, 65535, 8 } },
+            { { "seed", "Pattern", "", 1, 999, 1 }, { "decay", "Decay", "beats", 0, 16, 0 } } };
         return all[(size_t) op];
     }
 
@@ -76,6 +77,7 @@ namespace arch
             case Op::reverb:    return "Reverb size " + whole (get ("size")) + " %, mix " + (std::abs (get ("mixFrom") - get ("mix")) < 0.5f ? juce::String() : whole (get ("mixFrom")) + " to ") + whole (get ("mix")) + " %";
             case Op::transient: return "Transients: attack " + db (get ("attack")) + ", sustain " + db (get ("sustain"));
             case Op::level:     return "Level from " + db (get ("from")) + " to " + db (get ("to"));
+            case Op::noise:     return get ("decay") > 0 ? "White noise, fading out over " + beatsText (get ("decay")) : juce::String ("White noise");
             case Op::beatMute:
             {
                 juce::StringArray b; const int m = (int) get ("mask"); for (int i = 0; i < 16; ++i) if (m & (1 << i)) b.add (juce::String (i + 1));

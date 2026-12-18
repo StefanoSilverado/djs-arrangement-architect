@@ -43,6 +43,7 @@ namespace arch
             case Op::reverb: return { Ease::rebuild, t.text() + ", without what is under 180 Hz." + (c.tail > 0 ? " Let it ring for " + beatsWord (c.tail, bpb) + "." : juce::String()) + " Any reverb will do; the exact tail is in the exported audio." };
             case Op::transient: return { Ease::rebuild, t.text() + ", with a transient shaper." };
             case Op::level: return { Ease::exact, "Automate the volume" + place + ": " + t.text().fromFirstOccurrenceOf ("from ", false, false) + "." };
+            case Op::noise: return { Ease::rebuild, "Use white noise (a noise generator, or a noise sample) in place of the clip's sound" + juce::String (t.get ("decay") > 0 ? ", fading out over " + beatsWord (t.get ("decay"), bpb) : "") + ". Shape it with the filters that follow." };
             case Op::beatMute:
             {
                 juce::StringArray at; const int m = (int) t.get ("mask"); for (int i = 0; i < 16; ++i) if (m & (1 << i)) { const double b = c.end() - 16 + i; if (b >= c.start - 1e-6) at.add (barText (b, bpb)); }

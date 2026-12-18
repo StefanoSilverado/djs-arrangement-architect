@@ -324,6 +324,17 @@ namespace arch
                             for (int c = 0; c < 2; ++c) b.getWritePointer (c)[i] *= g;
                         }
                         break;
+                    case Op::noise:
+                    {
+                        // white noise, a different one in each channel; it replaces the sound, and fades out from the start of the clip
+                        const double decay = t.get ("decay") * beat;
+                        for (int c = 0; c < 2; ++c)
+                        {
+                            juce::Random r ((juce::int64) t.get ("seed") * 2 + c + 17); auto* d = b.getWritePointer (c);
+                            for (int i = 0; i < n; ++i) d[i] = (r.nextFloat() * 2 - 1) * 0.35f * (decay > 0 ? (float) std::exp (-juce::jmax (0, i - pre) / (decay * 0.35)) : 1.0f);
+                        }
+                        break;
+                    }
                     case Op::beatMute:
                     {
                         const int mask = (int) t.get ("mask"), f = preroll;
